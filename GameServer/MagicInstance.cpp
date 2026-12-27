@@ -85,8 +85,10 @@ void MagicInstance::Run()
 					return;
 				}
 
-				// Take the required mana for this skill
-				pCaster->MSpChange(-(pSkill->sMsp));
+				// Take the required mana for this skill. Only type 2 skills (arrows) pay here,
+				// everything else pays when it hits (see ExecuteSkill()/UserCanCast()).
+				if (pType != nullptr)
+					pCaster->MSpChange(-(pSkill->sMsp));
 			}
 
 			SendSkill(true); // send this to the region
@@ -190,7 +192,10 @@ SkillUseResult MagicInstance::UserCanCast()
 		if (pSkillCaster->GetZoneID() == ZONE_CHAOS_DUNGEON && !g_pMain->pTempleEvent.isAttackable)
 			return SkillUseFail;
 
-		if ((pSkillCaster->GetMana() - pSkill->sMsp) < 0)
+		// Arrows in the air have already been paid for.
+		bool bAlreadyPaid = (bOpcode == MAGIC_EFFECTING && pSkill->bType[0] == 2 && pSkill->bFlyingEffect != 0);
+		if (!bAlreadyPaid
+			&& (pSkillCaster->GetMana() - pSkill->sMsp) < 0)
 			return SkillUseFail;
 
 		// If we're in a snow war, we're only ever allowed to use the snowball skill.

@@ -1685,6 +1685,9 @@ void CUser::ExpChange(int64 iExp, bool bIsBonusReward)
 
 		// Take the remainder of the XP off (and delevel again if necessary).
 		ExpChange(diffXP);
+
+		// The whole loss counts for a refund, not just the remainder.
+		m_iLostExp = -iExp;
 		return;
 	}
 	// If we've exceeded our XP requirement, we've leveled.
@@ -1695,6 +1698,10 @@ void CUser::ExpChange(int64 iExp, bool bIsBonusReward)
 			// Reset our XP, level us up.
 			m_iExp -= m_iMaxExp;
 			LevelChange(++m_bLevel);
+
+			// There may be enough left for more levels.
+			if (m_iMaxExp > 0 && m_iExp >= m_iMaxExp)
+				ExpChange(0, true);
 			return;
 		}
 
@@ -1795,8 +1802,16 @@ void CUser::LevelChange(uint8 level, bool bLevelUp /*= true*/)
 	m_iMaxExp = g_pMain->GetExpByLevel(level);
 	SetUserAbility();
 
-	m_sMp = m_iMaxMp;
-	HpChange(GetMaxHealth()); 
+	// Leveling up refills us. Losing a level when we die must not.
+	if (bLevelUp && !isDead())
+	{
+		m_sMp = m_iMaxMp;
+		HpChange(GetMaxHealth()); 
+	}
+	else if (m_sMp > m_iMaxMp)
+	{
+		m_sMp = m_iMaxMp;
+	}
 
 	Send2AI_UserUpdateInfo();
 
@@ -2153,9 +2168,6 @@ void CUser::SetUserAbility(bool bSendPacket /*= true*/)
 		}
 	}
 
-	if (m_sACAmount < 0)
-		m_sACAmount = 0;
-
 	m_sTotalHit = 0;
 
 	if (sItemDamage < 3)
@@ -2176,8 +2188,10 @@ void CUser::SetUserAbility(bool bSendPacket /*= true*/)
 		baseAP--;
 
 	temp_str += GetStatBonusTotal(STAT_STR);
+	if (temp_str < 0)
+		temp_str = 0;
 
-	m_sMaxWeight = (((GetStatWithItemBonus(STAT_STR) + GetLevel()) * 50) + m_sMaxWeightBonus)  * (m_bMaxWeightAmount <= 0 ? 1 :  m_bMaxWeightAmount / 100);
+	m_sMaxWeight = (((GetStatWithItemBonus(STAT_STR) + GetLevel()) * 50) + m_sMaxWeightBonus)  * (m_bMaxWeightAmount <= 0 ? 100 : m_bMaxWeightAmount) / 100;
 
 	if (isRogue()) 
 	{
@@ -2211,9 +2225,9 @@ void CUser::SetUserAbility(bool bSendPacket /*= true*/)
 
 		m_sTotalAc = m_sTotalAc * m_sACPercent / 100;
 
-	m_fTotalHitrate = ((1 + p_TableCoefficient->Hitrate * GetLevel() *  temp_dex ) * m_sItemHitrate/100 ) * (m_bHitRateAmount/100);
+	m_fTotalHitrate = ((1 + p_TableCoefficient->Hitrate * GetLevel() *  temp_dex ) * m_sItemHitrate/100 ) * (m_bHitRateAmount/100.0f);
 
-	m_fTotalEvasionrate = ((1 + p_TableCoefficient->Evasionrate * GetLevel() * temp_dex ) * m_sItemEvasionrate/100) * (m_sAvoidRateAmount/100);
+	m_fTotalEvasionrate = ((1 + p_TableCoefficient->Evasionrate * GetLevel() * temp_dex ) * m_sItemEvasionrate/100) * (m_sAvoidRateAmount/100.0f);
 
 	SetMaxHp();
 	SetMaxMp();
@@ -3344,7 +3358,7 @@ void CUser::SendItemMove(uint8 subcommand)
 	if (subcommand != 0)
 	{
 		result	<< uint16(m_sTotalHit * m_bAttackAmount / 100) 
-			<< uint16(m_sTotalAc + m_sACAmount)
+			<< uint16(m_sTotalAc + m_sACAmount > 0 ? m_sTotalAc + m_sACAmount : 0)
 			<< MaxWeight(m_sMaxWeight)
 			<< m_iMaxHp << m_iMaxMp
 			<< GetStatBonusTotal(STAT_STR) << GetStatBonusTotal(STAT_STA)
@@ -3817,7 +3831,7 @@ GetPosition:
 void CUser::ResetWindows()
 {
 	if (isTrading())
-		ExchangeCancel();
+		ExchangeCancel(isDead()); // we may be here because we died
 
 	if (m_bRequestingChallenge)
 		HandleChallengeCancelled(m_bRequestingChallenge);

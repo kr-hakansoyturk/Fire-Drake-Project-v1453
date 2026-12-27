@@ -325,6 +325,7 @@ void CNpc::OnDeath(Unit *pKiller)
 	ASSERT(GetRegion() != nullptr);
 
 	m_NpcState = NPC_DEAD;
+	InitType4(true); // the same object comes back later, without the debuffs
 	m_sACPercent = 100;
 
 	if (m_byObjectType == SPECIAL_OBJECT)

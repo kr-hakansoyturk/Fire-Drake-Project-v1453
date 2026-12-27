@@ -130,7 +130,8 @@ void CUser::Regene(uint8 regene_type, uint32 magicid /*= 0*/)
 		// Resurrect at a bind/respawn point
 		if (pEvent && pEvent->byLife == 1 && GetZoneID() != ZONE_DELOS)
 		{
-			SetPosition(pEvent->fPosX + x, 0.0f, pEvent->fPosZ + z);
+			x = pEvent->fPosX;
+			z = pEvent->fPosZ;
 		}
 		// Are we trying to respawn in a home zone?
 		// If we're in a war zone (aside from snow wars, which apparently use different coords), use BattleZone coordinates.

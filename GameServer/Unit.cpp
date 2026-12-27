@@ -232,10 +232,9 @@ short CUser::GetDamage(Unit *pTarget, _MAGIC_TABLE *pSkill /*= nullptr*/, bool b
 	temp_ac = pTarget->m_sTotalAc;
 
 	// A unit's total AC shouldn't ever go below 0.
-	if ((pTarget->m_sACAmount) <= 0)
-		pTarget->m_sACAmount = 0;
-	else
-		temp_ac += pTarget->m_sACAmount;
+	temp_ac += pTarget->m_sACAmount;
+	if (temp_ac < 0)
+		temp_ac = 0;
 
 	if (pTarget->m_sACPercent > 0 && pTarget->m_sACPercent < 100)
 		temp_ac -= temp_ac * (100 - pTarget->m_sACPercent) / 100;
@@ -497,10 +496,9 @@ short CNpc::GetDamage(CUser *pTarget, _MAGIC_TABLE *pSkill /*= nullptr*/, bool b
 	int32 Ac = pTarget->m_sTotalAc;
 
 	// A unit's total AC shouldn't ever go below 0.
-	if ((pTarget->m_sACAmount) <= 0)
-		pTarget->m_sACAmount = 0;
-	else
-		Ac += pTarget->m_sACAmount;
+	Ac += pTarget->m_sACAmount;
+	if (Ac < 0)
+		Ac = 0;
 
 	Ac = TO_USER(pTarget)->m_sItemAc + pTarget->GetLevel() 
 		+ (Ac - pTarget->GetLevel() - TO_USER(pTarget)->m_sItemAc);
@@ -593,18 +591,17 @@ short Unit::GetMagicDamage(int damage, Unit *pTarget, bool bPreviewOnly /*= fals
 	if (pTarget->isDead())
 		return 0;
 
-	Guard lock(m_equippedItemBonusLock);
+	m_equippedItemBonusLock.lock();
 	int16 sReflectDamage = 0;
-	bool sKontrol = false;
+	// These are added up here and applied after the loop: HpChange() can end up in SetUserAbility(),
+	// which rebuilds the very list we're looping through.
+	int nHpGain = 0, nMpGain = 0, nTargetMpLoss = 0;
 	// Check each item that has a bonus effect.
-	int aa = m_equippedItemBonuses.size();
 
 	foreach (itr, m_equippedItemBonuses)
 	{
 		// Each item can support multiple bonuses.
 		// Thus, we must handle each bonus.
-		int ss = itr->second.size();
-
 		foreach (bonusItr, itr->second)
 		{
 			short total_r = 0, temp_damage = 0;
@@ -626,21 +623,19 @@ short Unit::GetMagicDamage(int damage, Unit *pTarget, bool bPreviewOnly /*= fals
 			case ITEM_TYPE_LIGHTNING:
 				total_r = (pTarget->m_sLightningR + pTarget->m_bAddLightningR) * pTarget->m_bPctLightningR / 100;
 				break;
+			// The target loses its HP through the damage itself, so we only have to give us our share.
 			case ITEM_TYPE_HP_DRAIN:	
-				pTarget->HpChange(temp_damage);
-				sKontrol = true;
+				nHpGain += temp_damage;
 				break;
 			case ITEM_TYPE_MP_DAMAGE:
-				pTarget->MSpChange(-temp_damage); 
-				sKontrol = true;
+				nTargetMpLoss += temp_damage;
 				break;
 			case ITEM_TYPE_MP_DRAIN:
-				MSpChange(temp_damage);
-				sKontrol = true;
+				nMpGain += temp_damage;
 				break;
+			// Our own shield does nothing when we're the one attacking.
 			case ITEM_TYPE_MIRROR_DAMAGE:
-				sReflectDamage += sAmount;
-				break;
+				continue;
 			}
 
 			total_r += pTarget->m_bResistanceBonus;
@@ -652,19 +647,37 @@ short Unit::GetMagicDamage(int damage, Unit *pTarget, bool bPreviewOnly /*= fals
 				temp_damage = sAmount - sAmount * total_r / 200;
 				damage += temp_damage;
 			}
-			else if(bType == ITEM_TYPE_HP_DRAIN)
-			{
-				HpChange(temp_damage);
-				temp_damage = sAmount - sAmount * total_r / 200;
-				return damage += temp_damage;
-			}
 		}
 	}
+	m_equippedItemBonusLock.unlock();
+
+	if (bPreviewOnly)
+		return damage;
+
+	if (nHpGain > 0)
+		HpChange(nHpGain);
+
+	if (nMpGain > 0)
+		MSpChange(nMpGain);
+
+	if (nTargetMpLoss > 0)
+		pTarget->MSpChange(-nTargetMpLoss);
+
+	// The target's shield is the one that reflects. We've let go of our own lock by now,
+	// so two players attacking each other can't end up waiting for one another.
+	pTarget->m_equippedItemBonusLock.lock();
+	foreach (itr, pTarget->m_equippedItemBonuses)
+	{
+		auto bonusItr = itr->second.find(ITEM_TYPE_MIRROR_DAMAGE);
+		if (bonusItr != itr->second.end())
+			sReflectDamage += bonusItr->second;
+	}
+	pTarget->m_equippedItemBonusLock.unlock();
 
 	// If any items have have damage reflection enabled, we should reflect this back to the client.
 	// NOTE: This should only apply to shields, so it should only ever apply once.
 	// We do this here to ensure it's taking into account the total calculated damage.
-	if (sReflectDamage > 0 && !sKontrol)
+	if (sReflectDamage > 0)
 	{
 		short temp_damage = damage * sReflectDamage / 100;
 		HpChange(-temp_damage);

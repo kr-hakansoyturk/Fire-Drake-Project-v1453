@@ -49,11 +49,11 @@ void CUser::ExchangeReq(Packet & pkt)
 		|| (GetNation() != GetNation() && GetMap()->canTradeWithOtherNation()))
 		goto fail_return;
 
-	m_sExchangeUser = destid;
-	pUser->m_sExchangeUser = GetSocketID();
-
 	if (pUser->isDead() || pUser->isStoreOpen() || pUser->isMerchanting())
 		goto fail_return;
+
+	m_sExchangeUser = destid;
+	pUser->m_sExchangeUser = GetSocketID();
 
 	result << uint8(EXCHANGE_REQ) << GetSocketID();
 	pUser->Send(&result);
@@ -81,6 +81,7 @@ void CUser::ExchangeAgree(Packet & pkt)
 	if (pUser->isDead() || pUser->isStoreOpen() || pUser->isMerchanting())
 	{
 		m_sExchangeUser = -1;
+		pUser->m_sExchangeUser = -1;
 		return;
 	}
 

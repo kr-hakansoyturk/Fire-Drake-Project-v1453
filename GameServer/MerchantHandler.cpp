@@ -202,15 +202,11 @@ void CUser::MerchantItemCancel(Packet & pkt)
 	// There's no item in that list..?
 	else if ((pMerch = &m_arMerchantItems[bSrcPos])->nNum == 0)
 		result << int16(-3);
-	// Check to make sure we've got a valid stack
-	else if (pMerch->sCount + (pItem = &m_sItemArray[pMerch->bOriginalSlot])->sCount > HAVE_MAX) 
-		result << int16(-3); // custom error
 	else
 	{
-		pItem->nNum = pMerch->nNum;
-		pItem->sCount = pMerch->sCount;
-		pItem->sDuration = pMerch->sDuration;
-		pItem->nSerialNum = pMerch->nSerialNum; // NOTE: Stackable items will have an issue with this.
+		// The item never left our inventory, so there's nothing to give back.
+		pItem = &m_sItemArray[pMerch->bOriginalSlot];
+		pItem->IsSelling = false;
 		memset(pMerch, 0, sizeof(_MERCH_DATA));
 		result << int16(1) << bSrcPos;
 	}
@@ -272,7 +268,9 @@ void CUser::MerchantItemBuy(Packet & pkt)
 	// Make sure the merchant actually has that item in that slot
 	// and that they have enough
 	if (pMerch->nNum != itemid
-		|| pMerch->sCount < item_count)
+		|| pMerch->sCount < item_count
+		|| pItemRob->nNum != itemid
+		|| pItemRob->sCount < item_count)
 		return;
 
 	// If it's not stackable, and we're specifying something other than 1
@@ -302,12 +300,14 @@ void CUser::MerchantItemBuy(Packet & pkt)
 	pItem->nSerialNum = pMerch->nSerialNum;
 
 	pMerch->sCount -= item_count;
-	pMerch->bCount -= item_count;
-	
-	if (pMerch->sCount == 0 && pMerch->bCount == 0)
-	memset(pItemRob, 0, sizeof(_ITEM_DATA));
-	else
-		pItemRob->sCount = pMerch->sCount;
+
+	// Only what was sold leaves the seller's inventory; part of the stack may not be for sale.
+	pItemRob->sCount -= item_count;
+	pMerch->bCount = pItemRob->sCount;
+	if (pMerch->sCount == 0)
+		pItemRob->IsSelling = false;
+	if (pItemRob->sCount == 0)
+		memset(pItemRob, 0, sizeof(_ITEM_DATA));
 
 	SendStackChange(itemid, pItem->sCount, pItem->sDuration, dest_slot, 
 		(pItem->sCount == item_count)); // is it a new item?
@@ -315,10 +315,8 @@ void CUser::MerchantItemBuy(Packet & pkt)
 	pMerchant->SendStackChange(itemid, pMerch->bCount, pMerch->sDuration,
 		pMerch->bOriginalSlot- SLOT_MAX);
 
-	if (pMerch->sCount == 0 && pMerch->bCount == 0)
+	if (pMerch->sCount == 0)
 		memset(pMerch, 0, sizeof(_MERCH_DATA));
-	else if (pMerch->bCount == 0 && pMerch->bCount != 0) // Countable item protect.
-		pMerch->IsSoldOut = true;
 
 	Packet result(WIZ_MERCHANT, uint8(MERCHANT_ITEM_PURCHASED));
 	result << itemid << GetName();

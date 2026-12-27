@@ -938,14 +938,7 @@ bool CDBAgent::UpdateUser(string & strCharID, UserUpdateType type, CUser *pUser)
 	}
 
 	ByteBuffer itemBuffer, serialBuffer, itemTimeBuffer;
-	for (int i = 0; i < SLOT_MAX+HAVE_MAX; i++)
-	{
-		_ITEM_DATA *pItem = &pUser->m_sItemArray[i];
-		itemBuffer << pItem->nNum << pItem->sDuration << pItem->sCount;
-		serialBuffer << pItem->nSerialNum;
-		itemTimeBuffer << pItem->nExpirationTime;
-	}
-		for (int i = CWING; i <= CTOP; i++)
+	for (int i = 0; i < INVENTORY_TOTAL; i++) // includes the magic bags
 	{
 		_ITEM_DATA *pItem = &pUser->m_sItemArray[i];
 		itemBuffer << pItem->nNum << pItem->sDuration << pItem->sCount;

@@ -60,6 +60,7 @@ void CUser::ItemRepair(Packet & pkt)
 
 		result << uint8(1) << GetCoins();
 		Send(&result);
+		SetUserAbility(false); // a broken item counts again
 		SendItemMove(1);
 		return;
 	//}

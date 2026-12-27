@@ -231,6 +231,7 @@ void CGameSocket::RecvUserInOut(Packet & pkt)
 	if (bType == 2)	
 	{
 		pMap->RegionUserRemove(region_x, region_z, uid);
+		pUser->m_sRegionX = pUser->m_sRegionZ = -1; // not in any region, so coming back to this one adds us again
 	}
 	// entering a region
 	else if (pUser->m_sRegionX != region_x || pUser->m_sRegionZ != region_z)	

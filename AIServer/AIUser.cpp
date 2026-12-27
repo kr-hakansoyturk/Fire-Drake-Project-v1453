@@ -62,6 +62,7 @@ void CUser::OnDeath(Unit * pAttacker)
 		return;
 
 	pMap->RegionUserRemove(m_sRegionX, m_sRegionZ, GetID());
+	m_sRegionX = m_sRegionZ = -1;
 }
 
 void CUser::InitNpcAttack()

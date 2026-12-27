@@ -509,12 +509,12 @@ public:
 		return total;
 	}
 
-	INLINE uint16 GetStatBonusTotal(StatType type)
+	INLINE int16 GetStatBonusTotal(StatType type)
 	{
 		return GetStatBuff(type) + GetStatItemBonus(type);
 	}
 
-	INLINE uint8 GetStatBuff(StatType type)
+	INLINE int8 GetStatBuff(StatType type)
 	{
 		ASSERT(type < STAT_COUNT);
 		return m_bStatBuffs[type];
@@ -536,7 +536,8 @@ public:
 
 	INLINE uint16 getStatTotal(StatType type)
 	{
-		return GetStat(type) + GetStatItemBonus(type) + GetStatBuff(type);
+		int total = GetStat(type) + GetStatItemBonus(type) + GetStatBuff(type);
+		return total > 0 ? total : 0;
 	}
 
 	INLINE uint16 GetTotalSkillPoints()
@@ -1248,6 +1249,25 @@ public:
 		LUA_RETURN(LUA_GET_INSTANCE()->CheckWeight(
 			LUA_ARG(uint32, 2),		// item ID
 			LUA_ARG_OPTIONAL(uint16, 1, 3)));	// stack size
+	}
+
+	// The quest scripts compare this one with 1, so it can't be a bool.
+	DECLARE_LUA_FUNCTION(CheckGiveWeight) {
+		LUA_RETURN(LUA_GET_INSTANCE()->CheckWeight(
+			LUA_ARG(uint32, 2),		// item ID
+			LUA_ARG_OPTIONAL(uint16, 1, 3)) ? 1 : 0);	// stack size
+	}
+
+	// Number of free inventory slots
+	DECLARE_LUA_FUNCTION(CheckGiveSlot) {
+		CUser * pUser = LUA_GET_INSTANCE();
+		int nFreeSlots = 0;
+		for (int i = SLOT_MAX; i < SLOT_MAX + HAVE_MAX; i++)
+		{
+			if (pUser->GetItem(i)->nNum == 0)
+				nFreeSlots++;
+		}
+		LUA_RETURN(nFreeSlots);
 	}
 
 	DECLARE_LUA_FUNCTION(CheckSkillPoint) {

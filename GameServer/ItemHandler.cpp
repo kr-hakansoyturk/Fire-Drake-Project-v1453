@@ -447,8 +447,10 @@ bool CUser::RobAllItemParty(uint32 nItemID, uint16 sCount /*= 1*/)
 	for (int i = 0; i < MAX_PARTY_USERS; i++)
 	{
 		CUser * pUser = g_pMain->GetUserPtr(pParty->uid[i]);
-		if (pUser != nullptr
-			&& !pUser->CheckExistItem(nItemID, sCount))
+		if (pUser == nullptr)
+			continue;
+
+		if (!pUser->CheckExistItem(nItemID, sCount))
 			return false;
 
 		partyUsers.push_back(pUser);

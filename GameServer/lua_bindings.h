@@ -61,6 +61,8 @@ LUA_FUNCTION(GiveLoyalty);
 LUA_FUNCTION(RobLoyalty);
 LUA_FUNCTION(NpcSay); // dialog
 LUA_FUNCTION(CheckWeight);
+LUA_FUNCTION(CheckGiveWeight);
+LUA_FUNCTION(CheckGiveSlot);
 LUA_FUNCTION(CheckSkillPoint);
 LUA_FUNCTION(isRoomForItem); // FindSlotForItem();
 LUA_FUNCTION(SendNameChange);

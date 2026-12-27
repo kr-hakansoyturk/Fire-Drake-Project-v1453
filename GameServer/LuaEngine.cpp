@@ -70,6 +70,8 @@ DEFINE_LUA_FUNCTION_TABLE(g_globalFunctions,
 						  MAKE_LUA_FUNCTION(RobLoyalty)
 						  MAKE_LUA_FUNCTION(NpcSay) // dialog
 						  MAKE_LUA_FUNCTION(CheckWeight)
+						  MAKE_LUA_FUNCTION(CheckGiveWeight)
+						  MAKE_LUA_FUNCTION(CheckGiveSlot)
 						  MAKE_LUA_FUNCTION(isRoomForItem) // FindSlotForItem()
 						  MAKE_LUA_FUNCTION(SendNameChange)
 						  MAKE_LUA_FUNCTION(SendStatSkillDistribute)

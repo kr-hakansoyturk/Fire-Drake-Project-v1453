@@ -450,7 +450,7 @@ bool CMagicProcess::GrantType4Buff(_MAGIC_TABLE * pSkill, _MAGIC_TYPE4 *pType, U
 		break;
 
 	case BUFF_TYPE_PROHIBIT_INVIS:
-		pTarget->m_bCanStealth = true;
+		pTarget->m_bCanStealth = false;
 		break;
 
 	case BUFF_TYPE_RESIS_AND_MAGIC_DMG: // Elysian Web
@@ -677,10 +677,7 @@ bool CMagicProcess::RemoveType4Buff(uint8 byBuffType, Unit *pTarget, bool bRemov
 		break;
 
 	case BUFF_TYPE_DAMAGE:
-		if (pType->bAttack > 100)
-			pTarget->m_bAttackAmount -= (pType->bAttack - 100);
-		else
-			pTarget->m_bAttackAmount -= pType->bAttack;
+		pTarget->m_bAttackAmount -= (pType->bAttack - 100); // back to 100, also after a debuff
 		break;
 
 	case BUFF_TYPE_ATTACK_SPEED:
@@ -804,7 +801,7 @@ bool CMagicProcess::RemoveType4Buff(uint8 byBuffType, Unit *pTarget, bool bRemov
 		break;
 
 	case BUFF_TYPE_PROHIBIT_INVIS:
-		pTarget->m_bCanStealth = false;
+		pTarget->m_bCanStealth = true;
 		break;
 
 	case BUFF_TYPE_RESIS_AND_MAGIC_DMG: // Elysian Web
