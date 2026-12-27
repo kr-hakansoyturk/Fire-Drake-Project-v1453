@@ -2353,6 +2353,40 @@ void CUser::SendTargetHP( uint8 echo, int tid, int damage )
 }
 
 /**
+* @brief	Finds the region that holds a loot box.
+* 			A box is stored in the region its monster died in. Near the edge 
+* 			of a region that isn't necessarily the region we're standing in, 
+* 			so the surrounding regions need to be searched as well.
+*
+* @param	nBundleID	The loot box's ID.
+*
+* @return	null if there's no such box around us, else its region.
+*/
+CRegion * CUser::GetLootRegion(uint32 nBundleID)
+{
+	C3DMap * pMap = GetMap();
+	if (pMap == nullptr
+		|| GetRegion() == nullptr)
+		return nullptr;
+
+	for (int x = GetRegionX() - 1; x <= GetRegionX() + 1; x++)
+	{
+		for (int z = GetRegionZ() - 1; z <= GetRegionZ() + 1; z++)
+		{
+			if (x < 0 || z < 0)
+				continue;
+
+			CRegion * pRegion = pMap->GetRegion(x, z);
+			if (pRegion != nullptr
+				&& pRegion->m_RegionItemArray.IsExist(nBundleID))
+				return pRegion;
+		}
+	}
+
+	return nullptr;
+}
+
+/**
 * @brief	Handler for opening a loot box.
 *
 * @param	pkt	The packet.
@@ -2361,12 +2395,9 @@ void CUser::BundleOpenReq(Packet & pkt)
 {
 	Packet result(WIZ_BUNDLE_OPEN_REQ);
 	uint32 bundle_index = pkt.read<uint32>();
-	C3DMap* pMap = GetMap();
-	CRegion * pRegion = GetRegion();
+	CRegion * pRegion = GetLootRegion(bundle_index);
 
-	if (pMap == nullptr
-		|| bundle_index < 1 
-		|| pRegion == nullptr
+	if (pRegion == nullptr
 		|| isDead()) // yeah, we know people abuse this. We do not care!
 		return;
 
@@ -2410,16 +2441,22 @@ void CUser::ItemGet(Packet & pkt)
 	uint32 nBundleID = pkt.read<uint32>(), nItemID = pkt.read<uint32>();
 	_LOOT_BUNDLE * pBundle = nullptr;
 	_LOOT_ITEM * pItem = nullptr;
-	CRegion* pRegion = GetRegion();
+	CRegion* pRegion = GetLootRegion(nBundleID);
 	CUser * pReceiver = nullptr;
+
+	// There's no such box around us (anymore).
+	if (pRegion == nullptr)
+	{
+		result << uint8(LootError);
+		Send(&result);
+		return;
+	}
 
 	// Lock the array while we process this request
 	// to prevent any race conditions between getting/removing the items...
 	Guard lock(pRegion->m_RegionItemArray.m_lock);
 
-	// Are we in any region?
-	if (pRegion == nullptr
-		|| isTrading()
+	if (isTrading()
 		|| isDead()
 		// Does the bundle exist in this region's list?
 		|| (pBundle = pRegion->m_RegionItemArray.GetData(nBundleID)) == nullptr
