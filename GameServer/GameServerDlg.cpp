@@ -377,6 +377,7 @@ void CGameServerDlg::GetTimeFromIni()
 	g_timerThreads.push_back(new Thread(Timer_BifrostTime));
 	g_timerThreads.push_back(new Thread(Timer_UpdateGameTime));
 	g_timerThreads.push_back(new Thread(Timer_UpdateSessions));
+	g_timerThreads.push_back(new Thread(Timer_UpdateNpcs));
 	g_timerThreads.push_back(new Thread(Timer_UpdateConcurrent));
 }
 
@@ -753,6 +754,20 @@ uint32 CGameServerDlg::Timer_UpdateSessions(void * lpParam)
 				pUser->Update();
 		}
 		sleep(30 * SECOND);
+	}
+	return 0;
+}
+
+uint32 CGameServerDlg::Timer_UpdateNpcs(void * lpParam)
+{
+	while (g_bRunning)
+	{
+		{
+			Guard lock(g_pMain->m_arNpcArray.m_lock);
+			foreach (itr, g_pMain->m_arNpcArray.m_UserTypeMap)
+				itr->second->Type4Duration();
+		}
+		sleep(1 * SECOND);
 	}
 	return 0;
 }

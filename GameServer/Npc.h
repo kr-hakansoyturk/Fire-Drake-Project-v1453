@@ -68,6 +68,8 @@ public:
 	void NationMonumentProcess(CUser *pUser);
 	void OnRespawn();
 
+	void Type4Duration();
+
 	bool isDead() { return m_NpcState == NPC_DEAD || m_iHP <= 0; };
 
 	INLINE bool isMonster() { return m_bMonster; }

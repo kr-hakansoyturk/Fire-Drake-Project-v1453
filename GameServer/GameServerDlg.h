@@ -83,6 +83,7 @@ public:
 	static uint32 THREADCALL Timer_BifrostTime(void * lpParam);
 	static uint32 THREADCALL Timer_UpdateGameTime(void * lpParam);
 	static uint32 THREADCALL Timer_UpdateSessions(void * lpParam);
+	static uint32 THREADCALL Timer_UpdateNpcs(void * lpParam);
 	static uint32 THREADCALL Timer_UpdateConcurrent(void * lpParam);
 
 	void ReqUpdateConcurrent();
