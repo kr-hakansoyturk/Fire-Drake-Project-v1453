@@ -738,6 +738,7 @@ public:
 
 	void ItemTrade(Packet & pkt);
 
+	CRegion * GetLootRegion(uint32 nBundleID);
 	void BundleOpenReq(Packet & pkt);
 	void ItemGet(Packet & pkt);
 	CUser * GetLootUser(_LOOT_BUNDLE * pBundle, _LOOT_ITEM * pItem);

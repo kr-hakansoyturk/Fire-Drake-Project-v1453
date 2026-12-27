@@ -69,6 +69,8 @@ bool C3DMap::RegionItemAdd(uint16 rx, uint16 rz, _LOOT_BUNDLE * pBundle)
 
 /**
 * @brief	Removes an item from a region's bundle.
+* 			Its slot is left empty, so that the other items 
+* 			stay where they are when the bundle is reopened.
 * 			If the bundle's empty, the bundle is then 
 * 			removed from the region.
 *
@@ -86,20 +88,24 @@ void C3DMap::RegionItemRemove(CRegion * pRegion, _LOOT_BUNDLE * pBundle, _LOOT_I
 
 	// If the bundle exists, and the item matches what the user's removing
 	// we can remove this item from the bundle.
+	bool bRemoved = false, bEmpty = true;
 	foreach (itr, pBundle->Items)
 	{
 		if (&(*itr) == pItem)
 		{
-			pBundle->Items.erase(itr);
-
-			// If this was the last item in the bundle, remove the bundle from the region.
-			if (!pBundle->Items.empty())
-				return;
-
-			pRegion->m_RegionItemArray.DeleteData(pBundle->nBundleID);
-			return;
+			itr->nItemID = 0;
+			itr->sCount = 0;
+			bRemoved = true;
+		}
+		else if (itr->nItemID != 0)
+		{
+			bEmpty = false;
 		}
 	}
+
+	// If this was the last item in the bundle, remove the bundle from the region.
+	if (bRemoved && bEmpty)
+		pRegion->m_RegionItemArray.DeleteData(pBundle->nBundleID);
 }
 
 bool C3DMap::CheckEvent(float x, float z, CUser* pUser)
