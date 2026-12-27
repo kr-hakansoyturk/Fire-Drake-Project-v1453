@@ -4,6 +4,7 @@
 #include "NpcMagicProcess.h"
 
 #define MAX_PATH_SIZE		100
+#define NPC_MIN_SPEED_AMOUNT	10	// NPCs slowed down to less than this (%) stay where they are
 
 #define NPC_MAX_USER_LIST	5
 
@@ -314,6 +315,8 @@ public:
 	bool m_bTracing;
 	float m_fTracingStartX, m_fTracingStartZ;
 
+	uint8 m_bPathSpeedAmount;			// speed amount (%) that the current path was calculated with
+
 	short m_iFind_X[4];					// find enemy에서 찾을 Region검사영역
 	short m_iFind_Y[4];
 
@@ -372,6 +375,7 @@ public:
 	bool IsDamagedUserList(CUser *pUser);
 	bool IsPathFindCheck(float fDistance);
 	void IsNoPathFind(float fDistance);
+	void SetStepDistance(float fSpeed);
 	void GiveNpcHaveItem();
 
 	time_t NpcLive();

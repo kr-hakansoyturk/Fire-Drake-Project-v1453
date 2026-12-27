@@ -461,6 +461,22 @@ void CNpc::OnDeathProcess(Unit *pKiller)
 }
 
 /**
+* @brief	Removes a (de)buff that has run out, e.g. the slow from an ice skill.
+*/
+void CNpc::Type4Duration()
+{
+	Guard lock(m_buffLock);
+	foreach (itr, m_buffMap)
+	{
+		if (itr->second.m_tEndTime > UNIXTIME)
+			continue;
+
+		CMagicProcess::RemoveType4Buff(itr->first, this);
+		break; // the map has changed, so leave any others for the next call
+	}
+}
+
+/**
 * @brief	Executes the Npc respawn.
 */
 void CNpc::OnRespawn()

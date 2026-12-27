@@ -136,6 +136,7 @@ CNpc::CNpc() : Unit(UnitNPC), m_bDelete(false),
 
 	m_bTracing = false;
 	m_fTracingStartX = m_fTracingStartZ = 0.0f;
+	m_bPathSpeedAmount = 100;
 
 	for(int i=0; i<NPC_MAX_PATH_LIST; i++)	{
 		m_PathList.pPattenPos[i].x = -1;
@@ -378,21 +379,29 @@ time_t CNpc::NpcTracing()
 		return 0;
 	}
 
+	// If we're not already following a user, define our start coords.
+	if (!m_bTracing)
+	{
+		m_fTracingStartX = GetX();
+		m_fTracingStartZ = GetZ();
+		m_bTracing = true;
+	}
+
 	if (m_byActionFlag == ATTACK_TO_TRACE)
 	{
 		m_byActionFlag = NO_ACTION;
 		m_bStopFollowingTarget = true;
-
-		// If we're not already following a user, define our start coords.
-		if (!m_bTracing)
-		{
-			m_fTracingStartX = GetX();
-			m_fTracingStartZ = GetZ();
-			m_bTracing = true;
-		}
 	}
 
-	if (m_bStopFollowingTarget)
+	// Held in place by a skill: keep the target, but don't move until it wears off.
+	if (m_bSpeedAmount < NPC_MIN_SPEED_AMOUNT)
+	{
+		NpcMoveEnd();
+		return m_sSpeed;
+	}
+
+	// The path consists of steps, so it has to be recalculated when our speed changes.
+	if (m_bStopFollowingTarget || m_bSpeedAmount != m_bPathSpeedAmount)
 	{
 		if (!ResetPath())// && !m_tNpcTraceType)
 		{
@@ -460,7 +469,7 @@ time_t CNpc::NpcAttacking()
 	}
 	else if (nValue == 0)
 	{
-		m_fSecForMetor = m_fSpeed_2;
+		SetStepDistance(m_fSpeed_2);
 		IsNoPathFind(m_fSecForMetor);
 	}
 
@@ -811,7 +820,7 @@ bool CNpc::SetLive()
 
 bool CNpc::RandomMove()
 {
-	m_fSecForMetor = m_fSpeed_1;
+	SetStepDistance(m_fSpeed_1);
 
 	if (GetMap() == nullptr
 		|| m_bySearchRange == 0
@@ -1021,7 +1030,7 @@ bool CNpc::RandomMove()
 
 bool CNpc::RandomBackMove()
 {
-	m_fSecForMetor = m_fSpeed_2;
+	SetStepDistance(m_fSpeed_2);
 
 	if (m_bySearchRange == 0) return false;
 
@@ -1975,7 +1984,7 @@ int CNpc::GetTargetPath(int option)
 		&& m_byMoveType != nInitType)
 		m_byMoveType = nInitType;
 
-	m_fSecForMetor = m_fSpeed_2;
+	SetStepDistance(m_fSpeed_2);
 	CUser* pUser = nullptr;
 	CNpc* pNpc = nullptr;
 	float iTempRange = 0.0f;
@@ -2473,7 +2482,7 @@ bool CNpc::ResetPath()
 	}
 	else if(nValue == 0)	// 타겟 방향으로 바로 간다..
 	{
-		m_fSecForMetor = m_fSpeed_2;	// 공격일때는 뛰는 속도로... 
+		SetStepDistance(m_fSpeed_2);	// 공격일때는 뛰는 속도로... 
 		IsNoPathFind(m_fSecForMetor);
 	}
 
@@ -2575,7 +2584,7 @@ void CNpc::ChangeTarget(int nAttackType, CUser *pUser)
 			}
 			else if(nValue == 0)
 			{
-				m_fSecForMetor = m_fSpeed_2;	// 공격일때는 뛰는 속도로... 
+				SetStepDistance(m_fSpeed_2);	// 공격일때는 뛰는 속도로... 
 				IsNoPathFind(m_fSecForMetor);
 				m_NpcState = NPC_TRACING;
 				m_Delay = 0;
@@ -2647,7 +2656,7 @@ void CNpc::ChangeNTarget(CNpc *pNpc)
 			}
 			else if(nValue == 0)
 			{
-				m_fSecForMetor = m_fSpeed_2;
+				SetStepDistance(m_fSpeed_2);
 				IsNoPathFind(m_fSecForMetor);
 				m_NpcState = NPC_TRACING;
 				m_Delay = 0;
@@ -3136,6 +3145,13 @@ result_value:
 	}
 
 	return nDir;
+}
+
+// Sets the distance covered in one step, taking speed (de)buffs into account.
+void CNpc::SetStepDistance(float fSpeed)
+{
+	m_bPathSpeedAmount = m_bSpeedAmount;
+	m_fSecForMetor = fSpeed * m_bPathSpeedAmount / 100;
 }
 
 void CNpc::NpcMoveEnd()

@@ -620,7 +620,7 @@ bool CMagicProcess::GrantType4Buff(_MAGIC_TABLE * pSkill, _MAGIC_TYPE4 *pType, U
 	}
 
 #if defined(GAMESERVER)		// update the target data in the AI server.
-	UpdateAIServer(pSkill->iNum, AISkillOpcodeBuff, pCaster, pTarget, bIsRecastingSavedMagic);
+	UpdateAIServer(pSkill->iNum, AISkillOpcodeBuff, pTarget, pCaster, bIsRecastingSavedMagic);
 #elif defined(AI_SERVER)	// on the AI server's side, add the buff to the target's buff map.
 	_BUFF_TYPE4_INFO buffInfo;
 	buffInfo.m_nSkillID = pSkill->iNum;
