@@ -145,6 +145,7 @@ void CUser::Initialize()
 	m_sTransformID = 0;
 	m_tTransformationStartTime = 0;
 	m_sTransformationDuration = 0;
+	m_bMonsterFriendly = 0;
 
 	memset(&m_bKillCounts, 0, sizeof(m_bKillCounts));
 	m_sEventDataIndex = 0;
@@ -3066,7 +3067,7 @@ void CUser::GetUserInfoForAI(Packet & result)
 		<< m_fTotalHitrate << m_fTotalEvasionrate
 		<< m_sItemAc
 		<< GetPartyID() << GetAuthority()
-		<< m_bInvisibilityType
+		<< m_bInvisibilityType << m_bMonsterFriendly
 		<< uint32(m_equippedItemBonuses.size());
 
 	foreach (itr, m_equippedItemBonuses)

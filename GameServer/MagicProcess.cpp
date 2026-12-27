@@ -211,6 +211,7 @@ void CMagicProcess::CheckExpiredType6Skills(Unit * pTarget)
 
 	MagicInstance instance;
 	instance.pSkillCaster = pTarget;
+	instance.nSkillID = TO_USER(pTarget)->m_bAbnormalType; // the skill we're transformed with
 	instance.Type6Cancel();
 }
 

@@ -1601,6 +1601,13 @@ float CNpc::FindEnemyExpand(int nRX, int nRZ, float fCompDis, UnitType unitType)
 				|| pUser->isGM())
 				continue;
 
+			// Monsters leave disguised users alone, unless they've been attacked by them or called in by a friend.
+			if (pUser->m_bMonsterFriendly
+				&& isMonster()
+				&& !IsDamagedUserList(pUser)
+				&& !(hasTarget() && m_Target.id == pUser->GetID()))
+				continue;
+
 			float fDis = Unit::GetDistanceSqrt(pUser);
 			if (fDis > fSearchRange
 				|| fDis < fComp)

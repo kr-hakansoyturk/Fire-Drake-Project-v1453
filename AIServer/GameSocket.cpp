@@ -153,7 +153,7 @@ void CGameSocket::ReadUserInfo(Packet & pkt, CUser * pUser)
 		>> pUser->m_fTotalHitrate >> pUser->m_fTotalEvasionrate 
 		>> pUser->m_sItemAc
 		>> pUser->m_sPartyNumber 
-		>> pUser->m_byIsOP >> pUser->m_bInvisibilityType
+		>> pUser->m_byIsOP >> pUser->m_bInvisibilityType >> pUser->m_bMonsterFriendly
 		>> equippedItems;
 
 	if (pUser->m_sPartyNumber != -1)

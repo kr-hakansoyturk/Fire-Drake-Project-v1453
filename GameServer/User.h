@@ -188,6 +188,7 @@ public:
 	uint16	m_sTransformID;
 	time_t	m_tTransformationStartTime;
 	uint16	m_sTransformationDuration;
+	uint8	m_bMonsterFriendly;			// set while disguised as something monsters won't attack first
 
 	bool	m_bIsChicken; // Is the character taking the beginner/chicken quest?
 	bool	m_bIsHidingHelmet;

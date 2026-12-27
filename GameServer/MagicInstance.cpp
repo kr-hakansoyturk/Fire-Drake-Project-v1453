@@ -2147,6 +2147,8 @@ bool MagicInstance::ExecuteType6()
 	pCaster->m_sTransformID = pType->sTransformID;
 	pCaster->m_tTransformationStartTime = UNIXTIME;
 	pCaster->m_sTransformationDuration = sDuration;
+	pCaster->m_bMonsterFriendly = pType->bMonsterFriendly;
+	pCaster->Send2AI_UserUpdateInfo(); // let the AI server know who to leave alone
 
 	pSkillCaster->StateChangeServerDirect(3, nSkillID);
 
@@ -2751,6 +2753,8 @@ void MagicInstance::Type6Cancel(bool bForceRemoval /*= false*/)
 
 	// TODO: Reset stat changes, recalculate stats.
 	pUser->m_transformationType = TransformationNone;
+	pUser->m_bMonsterFriendly = 0;
+	pUser->Send2AI_UserUpdateInfo();
 	pUser->Send(&result);
 
 	pUser->RemoveSavedMagic(pUser->m_bAbnormalType);

@@ -58,6 +58,7 @@ public:
 
 	uint8   m_byIsOP;
 	uint8	m_bInvisibilityType;
+	uint8	m_bMonsterFriendly;			// set while disguised as something monsters won't attack first
 
 public:
 	void Initialize();
