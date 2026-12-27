@@ -412,10 +412,8 @@ time_t CNpc::NpcTracing()
 		return m_sStandTime;
 	}
 
-	if (!IsMovingEnd())
-		SendMoveResult(GetX(), GetY(), GetZ());
-	else
-		SendMoveResult(m_fPrevX, m_fPrevY, m_fPrevZ, (float)(m_fSecForRealMoveMetor / ((double)m_sSpeed / 1000)));
+	IsMovingEnd(); // resets the frame count once the last step has been taken
+	SendMoveResult(m_fPrevX, m_fPrevY, m_fPrevZ, (float)(m_fSecForRealMoveMetor / ((double)m_sSpeed / 1000)));
 
 	if (result == CloseTargetInAttackRange 
 		&& GetProto()->m_byDirectAttack == 0 
@@ -3148,11 +3146,11 @@ void CNpc::NpcMoveEnd()
 
 void CNpc::GetVectorPosition(__Vector3 & vOrig, __Vector3 & vDest, float fDis, __Vector3 * vResult)
 {
-	*vResult = vDest - vOrig;
-	vResult->Magnitude();
-	vResult->Normalize();
-	*vResult *= fDis;
-	*vResult += vOrig;
+	// vResult may be the same vector as vOrig, so don't write to it before vOrig has been used.
+	__Vector3 vStep = vDest - vOrig;
+	vStep.Normalize();
+	vStep *= fDis;
+	*vResult = vOrig + vStep;
 }
 
 float CNpc::GetDistance(__Vector3 & vOrig, __Vector3 & vDest)
@@ -3253,6 +3251,10 @@ bool CNpc::IsPathFindCheck(float fDistance)
 		GetVectorPosition(vDis, vEnd, fDistance, &vDis);
 		fDis = GetDistance(vOldDis, vEnd);
 
+		// The last step ends at the destination.
+		if (fDis <= fDistance)
+			vDis = vEnd;
+
 		if (fDis > NPC_MAX_MOVE_RANGE)
 		{
 			nError = -1;
@@ -3269,10 +3271,10 @@ bool CNpc::IsPathFindCheck(float fDistance)
 			break;
 		}
 
-		m_pPoint[count].fXPos = vEnd.x;
-		m_pPoint[count++].fZPos = vEnd.z;
+		m_pPoint[count].fXPos = vDis.x;
+		m_pPoint[count++].fZPos = vDis.z;
 
-	} while (fDis <= fDistance);
+	} while (fDis > fDistance);
 
 	m_iAniFrameIndex = count;
 
@@ -3319,6 +3321,10 @@ void CNpc::IsNoPathFind(float fDistance)
 		GetVectorPosition(vDis, vEnd, fDistance, &vDis);
 		fDis = GetDistance(vOldDis, vEnd);
 
+		// The last step ends at the destination.
+		if (fDis <= fDistance)
+			vDis = vEnd;
+
 		nX = (int)(vDis.x / TILE_SIZE);
 		nZ = (int)(vDis.z / TILE_SIZE);
 		if(count < 0 || count >= MAX_PATH_LINE)	{	
@@ -3327,9 +3333,9 @@ void CNpc::IsNoPathFind(float fDistance)
 			return;
 		}	
 
-		m_pPoint[count].fXPos = vEnd.x;
-		m_pPoint[count++].fZPos = vEnd.z;
-	} while (fDis <= fDistance);
+		m_pPoint[count].fXPos = vDis.x;
+		m_pPoint[count++].fZPos = vDis.z;
+	} while (fDis > fDistance);
 
 	if(count <= 0 || count >= MAX_PATH_LINE)	{	
 		ClearPathFindData();
