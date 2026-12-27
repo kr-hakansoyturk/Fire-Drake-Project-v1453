@@ -2719,8 +2719,11 @@ void CNpc::RecvAttackReq(int nDamage, uint16 sAttackerID, AttributeType attribut
 				break;
 		}
 
-		if (COMPARE(iRandom, 0, sDamage))
+		if (!isDead()
+			&& COMPARE(iRandom, 0, sDamage))
 		{
+			// Remember who attacked us, so we can go after them once we've recovered.
+			ChangeTarget(0, TO_USER(pAttacker));
 			m_NpcState = NPC_FAINTING;
 			m_Delay = 0;
 			m_tFaintingTime = UNIXTIME;
@@ -3779,8 +3782,19 @@ time_t CNpc::NpcFainting()
 	if (UNIXTIME < (m_tFaintingTime + FAINTING_TIME)) 
 		return -1;
 
-	m_NpcState = NPC_STANDING;
 	m_tFaintingTime = 0;
+
+	// Continue with our target if we still have one; NpcTracing() drops it if it's gone or too far away.
+	if (hasTarget())
+	{
+		m_NpcState = NPC_TRACING;
+		m_byActionFlag = ATTACK_TO_TRACE; // it may have moved, so recalculate the path
+	}
+	else
+	{
+		m_NpcState = NPC_STANDING;
+	}
+
 	return 0;
 }
 
